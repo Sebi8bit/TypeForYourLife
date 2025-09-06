@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Type for your LIFE</title>
+  <style>
+    body {
+      font-family: "Comic Sans MS", cursive, sans-serif;
+      text-align: center;
+      background: #fff;
+      color: #000;
+      margin: 0;
+      padding: 0;
+      transition: background 0.5s;
+    }
+    h1 { color: #000; }
+    .hidden { display: none; }
+    .button {
+      margin: 10px;
+      padding: 10px 20px;
+      font-size: 18px;
+      background: #fff;
+      color: #000;
+      border: 2px solid #000;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.3s;
+    }
+    .button:hover { background: #ddd; }
+    #challenge { font-size: 32px; margin: 20px; color: #000; }
+    #timer { font-size: 28px; margin: 20px; color: #000; transition: color 0.5s; }
+    #score { font-size: 22px; margin: 15px; color: #000; }
+    input {
+      padding: 10px;
+      font-size: 20px;
+      border: 2px solid #000;
+      border-radius: 6px;
+      outline: none;
+      font-family: "Comic Sans MS", cursive, sans-serif;
+    }
+    #gameOver {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: #000;
+      color: #ff0000;
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+    }
+    #gameOver .button {
+      background: #000;
+      color: #ff0000;
+      border: 2px solid #ff0000;
+    }
+    #gameOver .button:hover {
+      background: #ff0000;
+      color: #000;
+    }
+  </style>
+</head>
+<body>
+  <h1>Type for your LIFE</h1>
+
+  <!-- Main Menu -->
+  <div id="menu">
+    <h2>Select Gamemode</h2>
+    <button class="button" onclick="selectMode('words')">Type Words</button>
+    <button class="button" onclick="selectMode('letters')">Type Random Letters</button>
+    <button class="button" onclick="selectMode('numbers')">Type Random Numbers</button>
+  </div>
+
+  <!-- Difficulty Menu -->
+  <div id="difficultyMenu" class="hidden">
+    <h2>Select Difficulty</h2>
+    <button class="button" onclick="startGame('easier')">Easier (45s)</button>
+    <button class="button" onclick="startGame('easy')">Easy (30s)</button>
+    <button class="button" onclick="startGame('medium')">Medium (25s)</button>
+    <button class="button" onclick="startGame('normal')">Normal (15s)</button>
+    <button class="button" onclick="startGame('hard')">Hard (10s)</button>
+    <button class="button" onclick="startGame('insane')">Insane (5s)</button>
+    <button class="button" onclick="startGame('unbeatable')">UNBEATABLE (1s)</button>
+  </div>
+
+  <!-- Game Screen -->
+  <div id="game" class="hidden">
+    <div id="timer">0</div>
+    <div id="score">Score: 0</div>
+    <div id="challenge"></div>
+    <input type="text" id="input" oninput="checkInput()" autocomplete="off" autofocus>
+  </div>
+
+  <!-- Game Over Screen -->
+  <div id="gameOver">
+    <h2>Game Over!</h2>
+    <p id="finalScore"></p>
+    <button class="button" onclick="goToMenu()">Back to Menu</button>
+  </div>
+
+  <script>
+    const words = ["cat","dog","house","game","hello","life","world","type","keyboard","speed"];
+    const letters = "abcdefghijklmnopqrstuvwxyz".split("");
+    const numbers = "0123456789".split("");
+
+    let currentChallenge = "";
+    let gameMode = "";
+    let timeLeft = 0;
+    let maxTime = 0;
+    let timerInterval = null;
+    let currentDifficulty = "";
+    let score = 0;
+
+    const difficulties = {
+      easier: 45, easy: 30, medium: 25,
+      normal: 15, hard: 10, insane: 5, unbeatable: 1
+    };
+
+    function selectMode(mode) {
+      gameMode = mode;
+      document.getElementById("menu").classList.add("hidden");
+      document.getElementById("difficultyMenu").classList.remove("hidden");
+    }
+
+    function startGame(difficulty) {
+      if (!gameMode) { alert("Please select a gamemode first!"); return; }
+      currentDifficulty = difficulty;
+      timeLeft = difficulties[difficulty];
+      maxTime = difficulties[difficulty];
+      score = 0;
+
+      document.getElementById("difficultyMenu").classList.add("hidden");
+      document.getElementById("gameOver").style.display = "none";
+      document.getElementById("game").classList.remove("hidden");
+
+      updateScore();
+      nextChallenge();
+
+      if (timerInterval) clearInterval(timerInterval);
+      timerInterval = setInterval(updateTimer, 1000);
+    }
+
+    function updateTimer() {
+      const timer = document.getElementById("timer");
+      timer.textContent = timeLeft;
+
+      // Background fade
+      const bgPercent = 1 - (timeLeft / maxTime);
+      const bgShade = Math.floor(bgPercent * 200);
+      document.body.style.background = `rgb(${255-bgShade},${255-bgShade},${255-bgShade})`;
+
+      // Timer color
+      if (timeLeft <= maxTime/3) {
+        timer.style.color = "red";
+      } else if (timeLeft <= 2*maxTime/3) {
+        timer.style.color = "orange";
+      } else {
+        timer.style.color = "#000";
+      }
+
+      timeLeft--;
+      if (timeLeft < 0) gameOver();
+    }
+
+    function nextChallenge() {
+      if (!gameMode) return;
+      if (gameMode === "words") currentChallenge = words[Math.floor(Math.random()*words.length)];
+      if (gameMode === "letters") currentChallenge = letters[Math.floor(Math.random()*letters.length)];
+      if (gameMode === "numbers") currentChallenge = numbers[Math.floor(Math.random()*numbers.length)];
+      document.getElementById("challenge").textContent = currentChallenge;
+      document.getElementById("input").value = "";
+    }
+
+    function checkInput() {
+      const input = document.getElementById("input").value.trim().toLowerCase();
+      if (input === currentChallenge || input === "time") {
+        timeLeft = difficulties[currentDifficulty];
+        score++;
+        updateScore();
+        nextChallenge();
+      }
+    }
+
+    function updateScore() {
+      document.getElementById("score").textContent = "Score: " + score;
+    }
+
+    function gameOver() {
+      clearInterval(timerInterval);
+      document.getElementById("game").classList.add("hidden");
+      document.getElementById("gameOver").style.display = "flex";
+      document.getElementById("finalScore").textContent = "Your final score: " + score;
+      document.body.style.background = "#000";
+      document.getElementById("timer").style.color = "#000";
+    }
+
+    function goToMenu() {
+      if (timerInterval) clearInterval(timerInterval);
+      document.getElementById("menu").classList.remove("hidden");
+      document.getElementById("difficultyMenu").classList.add("hidden");
+      document.getElementById("gameOver").style.display = "none";
+      document.getElementById("game").classList.add("hidden");
+      document.body.style.background = "#fff";
+      document.getElementById("timer").style.color = "#000";
+      gameMode = "";
+    }
+  </script>
+</body>
+</html>
